@@ -1,69 +1,88 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Hex Commander Mobile</title>
-    <link rel="stylesheet" href="style.css">
-</head>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Capital Planning Tools - by Baluto</title>
+<link rel=stylesheet href=style.css>
 <body>
-
-    <div id="warning-overlay"></div>
-    <div id="coords-hud">Q: 0 R: 0 S: 0</div>
-
-    <div id="ui-top">
-        <input type="text" id="player-name" placeholder="Enter Player Names (comma separated)">
-        
-        <div class="controls-row">
-            <select id="colorSelect">
-                <optgroup label="Neon Styles">
-                    <option value="cyan" selected>Neon Cyan</option>
-                    <option value="lime">Neon Lime</option>
-                    <option value="magenta">Neon Magenta</option>
-                    <option value="yellow">Neon Yellow</option>
-                </optgroup>
-                <optgroup label="Flat Styles">
-                    <option value="orange">Flat Orange</option>
-                    <option value="red">Flat Red</option>
-                    <option value="blue">Flat Blue</option>
-                    <option value="gray">Flat Gray</option>
-                </optgroup>
-            </select>
-
-            <div class="toggle-box">
-                <input type="checkbox" id="random-toggle">
-                <span>RANDOM</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="fab-container">
-        <div id="center-map" class="icon-btn">🎯</div>
-        <div id="cb-toggle" class="icon-btn">👁️</div>
-    </div>
-
-    <canvas id="mapCanvas"></canvas>
-
-    <div id="sidebar">
-        <div class="control-group">
-            <label>SPACING: <span id="spacing-val">1</span></label>
-            <input type="range" id="spacing-ctrl" min="0" max="10" value="1">
-        </div>
-
-        <div class="io-group">
-            <textarea id="io-area" spellcheck="false"></textarea>
-            <button class="btn" id="btn-copy">COPY JSON</button>
-            <button class="btn" id="btn-import">IMPORT</button>
-            <button class="btn btn-danger" id="btn-clear">CLEAR MAP</button>
-        </div>
-    </div>
-
-    <div id="context-menu">
-        <button id="menu-move">MOVE HQ</button>
-        <button id="menu-delete" class="text-danger">DELETE</button>
-    </div>
-
-    <script src="mapEngine.js"></script>
-    <script src="app.js"></script>
-</body>
-</html>
+<header>
+<span id=symbol>⬡</span>
+<strong>Capital Planning Tools - by Baluto</strong>
+<button class=push id=vision aria-pressed=false>Color-blind mode</button>
+<button onclick="showData()">Map data</button>
+</header>
+<main>
+<aside id=panel>
+<button id=closePanel onclick="panel.classList.remove('open');tools.focus()">Close</button>
+<h2>Place HQ</h2>
+<label for=names>Player names</label>
+<input id=names placeholder="Nova, Echo, Atlas">
+<p>Separate names with commas. Each placement uses the next name.</p>
+<label for=team>Marker style</label>
+<select id=team>
+</select>
+<label for=spacing>Minimum gap <b id=gap style="float:right">1 hex</b>
+</label>
+<input type=range min=0 max=10 value=1 id=spacing>
+<button class=go id=place>Place HQ</button>
+<p id=queue role=status>
+</p>
+<hr>
+<h2 id=count>
+</h2>
+<div id=roster>
+</div>
+</aside>
+<section>
+<canvas id=board aria-label="Map. Select a player from the HQ list or use the coordinates tool.">
+</canvas>
+<nav>
+<button id=tools onclick="panel.classList.add('open');names.focus()">Tools</button>
+<button id=pan aria-pressed=true>Pan</button>
+<button id=add aria-pressed=false>Place HQ</button>
+<button id=locate>Q/R</button>
+<button id=undo>↶ Undo</button>
+</nav>
+<div role=status id=notice>
+</div>
+<div class=zoom>
+<button aria-label="Zoom in" onclick="scale(1.25)">+</button>
+<small id=pct>100%</small>
+<button aria-label="Zoom out" onclick="scale(.8)">−</button>
+<button aria-label="Recenter map" onclick="x=y=0;z=1;draw()">◎</button>
+</div>
+<footer>
+<span>⬡ Field</span>
+<span style="color:#ffe1a4">⠿ Capital</span>
+<span style="color:#ffbdbe">▧ Restricted</span>
+<span id=coords>Q 0 · R 0 · S 0</span>
+</footer>
+</section>
+</main>
+<dialog id=files aria-labelledby=dataTitle>
+<h2 id=dataTitle>Map data</h2>
+<label for=jsonText>Map JSON · paste a replacement to import</label>
+<textarea id=jsonText spellcheck=false>
+</textarea>
+<p role=status id=dataMsg>
+</p>
+<button id=copyMap>Copy JSON</button> <button id=importMap>Import</button>
+<button id=clearMap>Clear HQs</button> <button onclick="files.close()">Close</button>
+</dialog>
+<dialog id=target aria-labelledby=targetTitle>
+<h2 id=targetTitle>Map coordinates</h2>
+<form id=picker>
+<label for=qInput>Q</label>
+<input id=qInput type=number min=-90 max=90 required>
+<label for=rInput>R</label>
+<input id=rInput type=number min=-90 max=90 required>
+<p id=hint>
+</p>
+<button id=apply>Go</button> <button type=button onclick="this.closest('dialog').close()">Cancel</button>
+</form>
+</dialog>
+<dialog id=edit aria-labelledby=who>
+<h2 id=who>
+</h2>
+<p id=position>
+</p>
+<button id=move>Move HQ</button> <button id=del>Delete</button> <button onclick="edit.close()">Cancel</button>
+</dialog>
+<script src=mapEngine.js></script>
+<script src=app.js></script></body></html>

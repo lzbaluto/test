@@ -1,303 +1,174 @@
-const engine = new MapEngine('mapCanvas');
 
-const state = {
-    hqs: [
-        {"q":-16,"r":16,"s":0,"player":"TURRET 1","colorId":"red","isTurret":true},
-        {"q":0,"r":-16,"s":16,"player":"TURRET 2","colorId":"red","isTurret":true},
-        {"q":16,"r":0,"s":-16,"player":"TURRET 3","colorId":"red","isTurret":true}
-    ],
-    spacing: 1,
-    activeColorId: 'cyan',
-    moveIdx: -1,
-    selectedIdx: -1,
-    mouse: { x: 0, y: 0 },
-    isPanning: false,
-    panStart: { x: 0, y: 0 },
-    panTotalDist: 0,
-    lastPinchDist: 0,
-    renderRequested: false // Flag to track pending render calls
+const $=id=>document.getElementById(id);
+const symbol=$('symbol');
+const vision=$('vision');
+const panel=$('panel');
+const closePanel=$('closePanel');
+const names=$('names');
+const team=$('team');
+const gap=$('gap');
+const spacing=$('spacing');
+const place=$('place');
+const queue=$('queue');
+const count=$('count');
+const roster=$('roster');
+const board=$('board');
+const tools=$('tools');
+const pan=$('pan');
+const add=$('add');
+const locate=$('locate');
+const undo=$('undo');
+const notice=$('notice');
+const pct=$('pct');
+const coords=$('coords');
+const files=$('files');
+const dataTitle=$('dataTitle');
+const jsonText=$('jsonText');
+const dataMsg=$('dataMsg');
+const copyMap=$('copyMap');
+const importMap=$('importMap');
+const clearMap=$('clearMap');
+const target=$('target');
+const targetTitle=$('targetTitle');
+const picker=$('picker');
+const qInput=$('qInput');
+const rInput=$('rInput');
+const hint=$('hint');
+const apply=$('apply');
+const edit=$('edit');
+const who=$('who');
+const position=$('position');
+const move=$('move');
+const del=$('del');
+const c=board.getContext('2d'),colors=['#66e6d2','#a2e782','#efa5ed','#ffe081','#ffb37c','#ff939b','#87c5ff','#ced8e0','#c8adff'],safe=['#56ccff','#ffe591','#f6a7dc','#fff47a','#ffae68','#ff9277','#91baff','#eee','#c2afff'],marks='ABCDEFGHI',styles=['Cyan','Lime','Magenta','Yellow','Orange','Red','Blue','Gray','Purple','Random'];
+team.innerHTML=styles.map((s,i)=>'<option>'+ (marks[i]?marks[i]+' · ':'')+s+'</option>').join('');
+let h=[],historyList=[],x=0,y=0,z=1,k,w,v,cb=false,mode=-1,sel,drag;
+const pt=(q,r)=>[w/2+x+k*1.73205*(q+r/2),v/2+y+k*1.5*r],next=()=>names.value.split(',').map(s=>s.trim()).filter(Boolean);
+function hex(a,b,r,fill,line){c.beginPath();for(let i=0;i<6;i++)c.lineTo(a+r*Math.sin(i*Math.PI/3),b+r*Math.cos(i*Math.PI/3));c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=line;c.stroke()}
+function draw(){w=board.clientWidth;v=board.clientHeight;let d=devicePixelRatio;board.width=w*d;board.height=v*d;c.scale(d,d);k=Math.min(w/102,v/89)*z;pct.textContent=Math.round(z*100)+'%';let pal=cb?safe:colors;
+const rowLimit=(v/2+k)/(1.5*k),center=-y/(1.5*k);
+for(let r=Math.max(-90,Math.ceil(center-rowLimit));r<=Math.min(90,center+rowLimit);r++){
+const colLimit=(w/2+k)/(1.73205*k),mid=-x/(1.73205*k)-r/2;
+for(let q=Math.max(-90,Math.ceil(mid-colLimit));q<=Math.min(90,mid+colLimit);q++){let [a,b]=pt(q,r),n=dist(q,r);if(a<-k||b<-k||a>w+k||b>v+k||n>90)continue;let t=n<=17?0:n<=35?1:2;hex(a,b,k,(cb?['#171e30','#565158','#14394f']:['#382632','#403b2c','#123837'])[t],['#593847','#62573c','#23504e'][t]);if(cb&&t<2){c.fillStyle='#ffffff63';if(t)c.fillRect(a-1,b-1,2,2);else{c.strokeStyle='#ffffff54';c.beginPath();c.moveTo(a-k*.45,b+k*.45);c.lineTo(a+k*.45,b-k*.45);c.stroke()}}}
+}
+function tag(a,b,s){c.font='bold 13px system-ui';c.textAlign='center';let l=c.measureText(s).width+18;c.fillStyle='#091320';c.beginPath();c.roundRect(a-l/2,b-12,l,24,6);c.fill();c.fillStyle='white';c.fillText(s,a,b+5)}
+tur.forEach(([q,r],i)=>{for(let j=-3;j<=3;j++)for(let l=-3;l<=3;l++)if(dist(j,l)<=3)hex(...pt(q+j,r+l),k,cb?'#f4bb69':'#db796d','#733f42');tag(...pt(q,r),'T'+(i+1))});
+h.forEach(([q,r,name,id])=>{let [a,b]=pt(q,r);for(let j=-1;j<=1;j++)for(let l=-1;l<=1;l++)if(dist(j,l)<=1)hex(...pt(q+j,r+l),k,pal[id],'#122437');hex(a,b,Math.max(12,k),pal[id],'#fff');c.fillStyle='#071425';c.font='bold 14px system-ui';c.fillText(marks[id],a,b+5);tag(a,b+Math.max(28,k*3+12),name.slice(0,14))})}
+function refresh(){draw();count.textContent='HQs · '+h.length;roster.replaceChildren();h.forEach(([q,r,n,i],j)=>{let b=document.createElement('button');b.className='entry';b.innerHTML='<i style="background:'+(cb?safe:colors)[i]+'">'+marks[i]+'</i><span></span><small class=push>'+q+', '+r+' ›</small>';b.children[1].textContent=n;b.onclick=()=>openHQ(j);roster.append(b)});place.textContent='Place '+(next()[0]||'HQ')}
+function openHQ(j){sel=j;who.textContent=h[j][2];position.textContent='Q '+h[j][0]+' · R '+h[j][1]+' · S '+(-h[j][0]-h[j][1]);edit.showModal()}
+function setMode(m){mode=m;pan.setAttribute('aria-pressed',m===-1);add.setAttribute('aria-pressed',m!==-1);notice.textContent=m===-1?'':m===-2?'Tap a hex for '+next()[0]:'Move '+h[m][2]+' · Tap a destination';board.style.cursor=m===-1?'grab':'crosshair'}
+function scale(f){let old=z;z=Math.max(.6,Math.min(12,z*f));x*=z/old;y*=z/old;draw()}
+vision.onclick=()=>{cb=!cb;vision.setAttribute('aria-pressed',cb);refresh()};spacing.oninput=()=>gap.textContent=spacing.value+' hex'+(spacing.value==1?'':'es');names.oninput=()=>{refresh();setMode(-1);queue.textContent=''};pan.onclick=()=>setMode(-1);place.onclick=add.onclick=()=>{if(!next().length){panel.classList.add('open');queue.textContent='Enter a player name first.';names.focus();return}panel.classList.remove('open');setMode(-2);locate.focus()};
+function save(){if(historyList.length>=100)historyList.shift();historyList.push([structuredClone(h),names.value,spacing.value])}
+undo.onclick=()=>{if(!historyList.length){notice.textContent='Nothing to undo';return}[h,names.value,spacing.value]=historyList.pop();spacing.oninput();setMode(-1);refresh()};move.onclick=()=>{edit.close();panel.classList.remove('open');setMode(sel)};del.onclick=()=>{save();h.splice(sel,1);edit.close();setMode(-1);refresh()};
+function cell(e){let r=(e.offsetY-v/2-y)/(1.5*k),q=(e.offsetX-w/2-x)/(1.73205*k)-r/2,s=-q-r,Q=Math.round(q),R=Math.round(r),S=Math.round(s),a=Math.abs(q-Q),b=Math.abs(r-R),f=Math.abs(s-S);if(a>b&&a>f)Q=-R-S;else if(b>f)R=-Q-S;return [Q,R]}
+function tap(q,r){
+if(mode===-1){let i=h.findIndex(([a,b])=>dist(q-a,r-b)<=1);if(i>=0)openHQ(i);return}
+let err=collision(q,r,h,mode,Number(spacing.value));if(err){notice.textContent=err+' · Try another hex';return}save();if(mode>=0){h[mode].splice(0,2,q,r);setMode(-1)}else{let a=next(),i=team.selectedIndex;h.push([q,r,a.shift(),i===9?Math.floor(Math.random()*9):i]);names.value=a.join(', ');setMode(a.length?-2:-1)}refresh()};
+window.onresize=draw;window.onkeydown=e=>{if(document.querySelector("dialog[open]"))return;if(e.key==='Escape'){setMode(-1);panel.classList.remove('open')}};refresh();
+
+function showData() {
+    jsonText.value = exportPlan(h,Number(spacing.value));
+    dataMsg.textContent = '';
+    files.showModal();
+}
+copyMap.onclick = async () => {
+    jsonText.value = exportPlan(h,Number(spacing.value));
+    try {
+        await navigator.clipboard.writeText(jsonText.value);
+        dataMsg.textContent = 'Map copied.';
+    } catch {
+        jsonText.select();
+        dataMsg.textContent = 'Copy the selected JSON manually.';
+    }
+};
+function replacePlan(players,gapValue) {
+    save();
+    h = players;
+    spacing.value = gapValue;
+    spacing.oninput();
+    files.close();
+    setMode(-1);
+    x=y=0;
+    z=1;
+    refresh();
+}
+importMap.onclick = () => {
+    try {
+        const plan = parsePlan(jsonText.value);
+        if (!h.length || confirm('Replace existing HQs with the imported map?'))
+            replacePlan(plan.players,plan.spacing);
+    } catch (error) {
+        dataMsg.textContent = error instanceof SyntaxError ? 'Invalid JSON.' : error.message;
+    }
+};
+clearMap.onclick = () => {
+    if (confirm('Clear all HQs? The three turrets will remain.')) replacePlan([],spacing.value);
 };
 
-const PALETTE = [
-    { id: 'cyan', std: '#00fbff' }, { id: 'lime', std: '#39ff14' },
-    { id: 'magenta', std: '#ff00ff' }, { id: 'yellow', std: '#fffb00' },
-    { id: 'orange', std: '#ff6600' }, { id: 'red', std: '#ff0055' },
-    { id: 'blue', std: '#3498db' }, { id: 'gray', std: '#7f8c8d' },
-    { id: 'purple', std: '#ff00ff' }
-];
-
-// Triggers a render pass on the next available animation frame if one isn't already scheduled
-function requestRender() {
-    if (!state.renderRequested) {
-        state.renderRequested = true;
-        requestAnimationFrame(() => {
-            render();
-            state.renderRequested = false;
-        });
+locate.onclick = () => {
+    hint.textContent = mode===-1 ? 'Center on a hex.' : notice.textContent;
+    apply.textContent = mode===-1 ? 'Center map' : mode===-2 ? 'Place HQ' : 'Move HQ';
+    target.showModal();
+    qInput.focus();
+};
+picker.onsubmit = event => {
+    event.preventDefault();
+    const q = Number(qInput.value), r = Number(rInput.value);
+    if (dist(q,r)>90) {hint.textContent='Outside map.';return;}
+    if (mode!==-1) {
+        const error=collision(q,r,h,mode,Number(spacing.value));
+        if (error) {hint.textContent=error;return;}
+        tap(q,r);
     }
+    target.close();
+    x=-k*1.73205*(q+r/2);
+    y=-k*1.5*r;
+    draw();
+};
+
+const fingers = new Map();
+let frame = 0;
+function scheduleDraw() {
+    if (!frame) frame=requestAnimationFrame(()=>{frame=0;draw()});
 }
-
-function init() {
-    engine.generateBaseLayer();
-    attachListeners();
-    updateJSONOutput();
-    requestRender(); // Initial render
+function gesture() {
+    const [a,b]=fingers.values();
+    if (!b) return [...a,0];
+    return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])];
 }
-
-function attachListeners() {
-    window.addEventListener('resize', () => {
-        engine.canvas.width = window.innerWidth;
-        engine.canvas.height = window.innerHeight;
-        requestRender();
-    });
-    window.dispatchEvent(new Event('resize'));
-
-    // Color Dropdown
-    document.getElementById('colorSelect').onchange = (e) => {
-        state.activeColorId = e.target.value;
-    };
-
-    // Unified Pointer Events
-    window.addEventListener('pointerdown', e => {
-        // 1. If clicking inside the context menu, do nothing here so the click event can fire!
-        if (e.target.closest('#context-menu')) return;
-        
-        // 2. If clicking anywhere ELSE, hide the context menu
-        document.getElementById('context-menu').style.display = 'none';
-
-        // 3. Ignore other UI elements so we don't accidentally pan the map
-        if (e.target.closest('#ui-top') || e.target.closest('#sidebar') || e.target.closest('.fab-container')) return;
-        
-        // 4. Start panning the canvas
-        state.isPanning = true;
-        state.panStart = { x: e.clientX, y: e.clientY };
-        state.panTotalDist = 0;
-        if (e.target.id === 'mapCanvas') engine.canvas.setPointerCapture(e.pointerId);
-    });
-
-    window.addEventListener('pointermove', e => {
-        state.mouse = { x: e.clientX, y: e.clientY };
-        if (state.isPanning) {
-            const dx = e.clientX - state.panStart.x;
-            const dy = e.clientY - state.panStart.y;
-            engine.view.x += dx;
-            engine.view.y += dy;
-            state.panTotalDist += Math.sqrt(dx*dx + dy*dy);
-            state.panStart = { x: e.clientX, y: e.clientY };
-        }
-        const h = engine.pixelToHex(e.clientX, e.clientY);
-        document.getElementById('coords-hud').innerText = `Q: ${h.q} R: ${h.r} S: ${h.s}`;
-        
-        requestRender(); // Redraw for hover highlight or pan movement
-    });
-
-    window.addEventListener('pointerup', e => {
-        const wasDrag = state.panTotalDist > 10;
-        state.isPanning = false;
-        if (!wasDrag && e.target.id === 'mapCanvas') handleMapClick(e);
-        if (engine.canvas.releasePointerCapture) engine.canvas.releasePointerCapture(e.pointerId);
-    });
-
-    // Zoom Math
-    const applyZoom = (f, cx, cy) => {
-        const wx = (cx - engine.canvas.width/2 - engine.view.x) / engine.view.zoom;
-        const wy = (cy - engine.canvas.height/2 - engine.view.y) / engine.view.zoom;
-        const nz = Math.min(Math.max(engine.view.zoom * f, 0.1), 5);
-        engine.view.x -= wx * (nz - engine.view.zoom);
-        engine.view.y -= wy * (nz - engine.view.zoom);
-        engine.view.zoom = nz;
-        requestRender(); // Redraw on zoom change
-    };
-
-    engine.canvas.addEventListener('wheel', e => {
-        e.preventDefault();
-        applyZoom(1 + (e.deltaY > 0 ? -1 : 1) * 0.1, e.clientX, e.clientY);
-    }, { passive: false });
-
-    // Pinch Zoom
-    engine.canvas.addEventListener('touchmove', e => {
-        if (e.touches.length === 2) {
-            e.preventDefault();
-            const d = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
-            if (state.lastPinchDist > 0) applyZoom(d / state.lastPinchDist, (e.touches[0].pageX + e.touches[1].pageX)/2, (e.touches[0].pageY + e.touches[1].pageY)/2);
-            state.lastPinchDist = d;
-        }
-    }, { passive: false });
-    engine.canvas.addEventListener('touchend', () => state.lastPinchDist = 0);
-
-    // UI Actions
-    document.getElementById('cb-toggle').onclick = () => {
-        document.body.classList.toggle('cb-mode');
-        requestRender(); // Redraw to pick up new CSS custom property values
-    };
-    
-    document.getElementById('center-map').onclick = () => {
-        engine.view = { x: 0, y: 0, zoom: 0.8 };
-        requestRender();
-    };
-
-    document.getElementById('spacing-ctrl').oninput = (e) => {
-        state.spacing = parseInt(e.target.value);
-        document.getElementById('spacing-val').innerText = state.spacing;
-        updateJSONOutput();
-        requestRender();
-    };
-    document.getElementById('menu-move').onclick = () => {
-        state.moveIdx = state.selectedIdx; // Flag which HQ is being moved
-        document.getElementById('context-menu').style.display = 'none';
-        requestRender();
-    };
-    
-    document.getElementById('menu-delete').onclick = () => {
-        if (state.selectedIdx > -1) {
-            state.hqs.splice(state.selectedIdx, 1); // Delete the HQ
-            state.selectedIdx = -1;
-            state.moveIdx = -1;
-            document.getElementById('context-menu').style.display = 'none';
-            updateJSONOutput();
-            requestRender();
-        }
-    };
-    document.getElementById('btn-copy').onclick = () => {
-        document.getElementById('io-area').select();
-        document.execCommand('copy');
-    };
-
-    document.getElementById('btn-import').onclick = () => {
-        try {
-            const data = JSON.parse(document.getElementById('io-area').value);
-            state.hqs = data.hqs; state.spacing = data.spacing;
-            document.getElementById('spacing-ctrl').value = state.spacing;
-            document.getElementById('spacing-val').innerText = state.spacing;
-            requestRender();
-        } catch(e) { alert("Invalid JSON"); }
-    };
-
-    document.getElementById('btn-clear').onclick = () => {
-        if(confirm("Wipe all?")) { 
-            state.hqs = state.hqs.filter(h => h.isTurret); 
-            updateJSONOutput(); 
-            requestRender();
-        }
-    };
+function transform(ax,ay,bx,by,factor) {
+    const old=z;
+    z=Math.max(.6,Math.min(12,z*factor));
+    x=bx-w/2+(x-ax+w/2)*z/old;
+    y=by-v/2+(y-ay+v/2)*z/old;
+    scheduleDraw();
 }
-
-function handleMapClick(e) {
-    const hex = engine.pixelToHex(e.clientX, e.clientY);
-
-    // 1. IF WE ARE IN "MOVE MODE": Try to place the moving HQ at the target hex
-    if (state.moveIdx > -1) {
-        const error = checkCollision(hex, state.moveIdx);
-        if (error) { 
-            showWarning(error); 
-            return; 
-        }
-        // Successfully update position and exit move mode
-        state.hqs[state.moveIdx] = { ...state.hqs[state.moveIdx], ...hex };
-        state.moveIdx = -1;
-        state.selectedIdx = -1;
-        updateJSONOutput();
-        requestRender();
-        return;
-    }
-
-    // 2. IF WE CLICKED AN EXISTING HQ: Open Context Menu
-    const hIdx = state.hqs.findIndex(h => engine.getDistance(hex, h) <= (h.isTurret ? 3 : 1));
-    if (hIdx > -1) {
-        state.selectedIdx = hIdx;
-        const menu = document.getElementById('context-menu');
-        menu.style.display = 'block';
-        menu.style.left = e.clientX + 'px';
-        menu.style.top = e.clientY + 'px';
-        requestRender();
-        return;
-    }
-
-    // 3. IF WE CLICKED EMPTY SPACE: Try to place a NEW HQ
-    const error = checkCollision(hex);
-    if (error) { 
-        showWarning(error); 
-        return; 
-    }
-
-    const nameInput = document.getElementById('player-name');
-    const names = nameInput.value.split(',').map(n => n.trim()).filter(n => n);
-    if (names.length > 0) {
-        const isRandom = document.getElementById('random-toggle').checked;
-        const finalColor = isRandom ? PALETTE[Math.floor(Math.random() * PALETTE.length)].id : state.activeColorId;
-        state.hqs.push({ ...hex, player: names.shift(), colorId: finalColor, isTurret: false });
-        nameInput.value = names.join(', ');
-    }
-
-    updateJSONOutput();
-    requestRender();
-}
-
-function checkCollision(target, excludeIdx = -1) {
-    const d = (Math.abs(target.q) + Math.abs(target.r) + Math.abs(target.s)) / 2;
-    if (d <= 18.5) return "RESTRICTED AREA";
-    for (let i = 0; i < state.hqs.length; i++) {
-        if (i === excludeIdx) continue;
-        const hq = state.hqs[i];
-        const dist = engine.getDistance(target, hq);
-        if (hq.isTurret && dist < 5) return "TURRET OVERLAP";
-        if (!hq.isTurret && dist < (3 + state.spacing)) return "SPACING VIOLATION";
-    }
-    return null;
-}
-
-function showWarning(msg) {
-    const el = document.getElementById('warning-overlay');
-    el.innerText = msg; el.classList.add('show');
-    setTimeout(() => el.classList.remove('show'), 1500);
-}
-
-function updateJSONOutput() {
-    document.getElementById('io-area').value = JSON.stringify({ hqs: state.hqs, spacing: state.spacing });
-}
-
-function render() {
-    const { ctx, canvas, view, hexMap } = engine;
-    ctx.fillStyle = "#0c0c0c";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.save();
-    ctx.translate(canvas.width / 2 + view.x, canvas.height / 2 + view.y);
-    ctx.scale(view.zoom, view.zoom);
-
-    const hoverHex = engine.pixelToHex(state.mouse.x, state.mouse.y);
-    const style = getComputedStyle(document.body);
-
-    hexMap.forEach((val, key) => {
-        const [q, r, s] = key.split(',').map(Number);
-        const px = engine.hexSize * (Math.sqrt(3) * q + Math.sqrt(3)/2 * r);
-        const py = engine.hexSize * (3/2 * r);
-        let color = style.getPropertyValue('--' + val.type);
-        let border = "rgba(255,255,255,0.03)";
-
-        state.hqs.forEach((hq, idx) => {
-            if (idx === state.moveIdx) return;
-            if (engine.getDistance({q,r,s}, hq) <= (hq.isTurret ? 3 : 1)) {
-                color = (idx === state.selectedIdx) ? style.getPropertyValue('--selected') : PALETTE.find(p => p.id === hq.colorId).std;
-                border = "white";
-            }
-        });
-
-        if (engine.getDistance({q,r,s}, hoverHex) <= 1) {
-            color = checkCollision(hoverHex, state.moveIdx) ? "rgba(255,0,0,0.4)" : "rgba(255,255,255,0.2)";
-        }
-        engine.drawHex(px, py, color, border);
-    });
-
-    state.hqs.forEach((hq, idx) => {
-        const pos = (idx === state.moveIdx) ? hoverHex : hq;
-        const px = engine.hexSize * (Math.sqrt(3) * pos.q + Math.sqrt(3)/2 * pos.r);
-        const py = engine.hexSize * (3/2 * pos.r);
-        ctx.fillStyle = "black";
-        ctx.font = hq.isTurret ? "bold 13px Inter" : "10px Inter";
-        ctx.textAlign = "center";
-        ctx.fillText(hq.player.toUpperCase(), px, py + 5);
-    });
-    ctx.restore();
-}
-
-init();
+board.onwheel=e=>{
+    e.preventDefault();
+    transform(e.offsetX,e.offsetY,e.offsetX,e.offsetY,e.deltaY>0?.9:1/.9);
+};
+board.onpointerdown=e=>{
+    if(e.button!==0)return;
+    board.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,[e.offsetX,e.offsetY]);
+    drag=fingers.size===1?[e.offsetX,e.offsetY]:null;
+};
+board.onpointermove=e=>{
+    const [q,r]=cell(e);
+    coords.textContent='Q '+q+' · R '+r+' · S '+(-q-r);
+    if(!fingers.has(e.pointerId))return;
+    const [a,b,d]=gesture();
+    fingers.set(e.pointerId,[e.offsetX,e.offsetY]);
+    const [u,t,l]=gesture();
+    if(drag && Math.hypot(u-drag[0],t-drag[1])>6)drag=null;
+    transform(a,b,u,t,d && l ? l/d : 1);
+};
+board.onpointerup=e=>{
+    if(!fingers.delete(e.pointerId))return;
+    if(drag && Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<=6)tap(...cell(e));
+    drag=null;
+};
+board.onpointercancel=board.onlostpointercapture=e=>{
+    if(fingers.delete(e.pointerId))drag=null;
+};
