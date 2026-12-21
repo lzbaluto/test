@@ -1,53 +1,76 @@
-:root { 
-    --bg: #0f0f0f; --panel: rgba(26, 26, 26, 0.98); --accent: #3498db; 
-    --text: #f0f0f0; --border: #333; --grass: #27ae60; 
-    --capital: #f1c40f; --restricted: #6d4c41; --selected: #9b59b6;
+
+*{box-sizing:border-box}
+body{display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;margin:0;background:#0e1824;color:#f4f8ff;font:15px system-ui;--mint:#74eed0;--line:#324354}
+header,nav,section,footer,.row{display:flex;align-items:center;gap:10px}
+header{padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+strong{font-size:19px;letter-spacing:-.6px}
+b{font-size:14px}
+small,label,p,footer{color:#bdccdb;font-size:14px}
+button,input,select{background:#192939;color:inherit;border:1px solid #687e91;border-radius:9px;padding:10px 13px;font:inherit;min-height:44px;cursor:pointer}
+button:hover{background:#304459}
+button[aria-pressed=true],.go{background:var(--mint);color:#0b2431;font-weight:700;border-color:transparent}
+.go:hover{background:#a4ffe7}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffe091;outline-offset:3px}
+main{display:grid;grid-template-columns:310px 1fr;height:100%}
+aside{padding:22px;overflow:auto;border-right:1px solid var(--line)}
+h2{font-size:19px;margin:0 0 18px}
+label{display:block;margin:16px 0 7px}
+input,select,.go{width:100%}
+input{background:#09121c;accent-color:var(--mint)}
+hr{border:0;border-top:1px solid var(--line);margin:23px 0}
+section{position:relative;overflow:hidden;background:#071520}
+canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}
+nav,footer,.zoom,#notice{position:absolute;border:1px solid #43586a;background:#0c1724f5;padding:6px;border-radius:13px;box-shadow:0 5px 18px #0004}
+nav{top:16px;left:16px;gap:4px}
+nav button,.zoom button{border:0;background:transparent}
+footer{bottom:16px;left:16px;padding:12px;flex-wrap:wrap}
+.zoom{right:16px;bottom:16px;display:grid;text-align:center;gap:4px}
+.zoom button{font-size:21px}
+#notice{top:82px;left:16px;padding:10px;max-width:85%}
+#notice:empty{display:none}
+.push{margin-left:auto}
+.entry{width:100%;display:flex;align-items:center;margin:6px 0;border:0;background:#142333;gap:10px;text-align:left}
+.entry i{font-style:normal;font-weight:bold;color:#071623;width:26px;line-height:26px;text-align:center;border-radius:6px}
+dialog{background:#122131;color:white;border:1px solid #758da4;border-radius:16px;width:min(420px,92vw)}
+dialog::backdrop{background:#0009}
+textarea{width:100%;height:140px;color:inherit;background:#081522}
+#tools,#closePanel{display:none}
+#symbol{color:var(--mint);font-size:30px}
+#spacing{padding:0}
+#coords{font:13px monospace}
+#queue{margin-top:10px}
+#queue:empty{margin:0}
+
+@media(max-width:800px){header{padding:6px 10px;gap:7px}
+strong{font-size:16px}
+header small,#symbol{display:none}
+header button{font-size:13px;padding:6px 9px}
+main{display:block;height:100%}
+section{height:100%}
+aside{display:none;position:fixed;bottom:0;left:0;right:0;z-index:5;background:#101d2b;max-height:68dvh;border-radius:20px 20px 0 0;border:1px solid #63788c}
+aside.open,#tools,#closePanel{display:block}
+#closePanel{float:right}
+nav{top:10px;left:8px;right:8px;justify-content:space-around}
+nav button{padding:6px 9px;font-size:14px}
+footer{left:8px;bottom:8px;max-width:calc(100% - 86px);font-size:12px;gap:6px}
+.zoom{right:8px;bottom:8px}
+#coords{display:none}
+}
+@media(max-width:420px){header strong{font-size:13px}
+header button{font-size:12px}
+header{gap:4px}
+header button{padding:5px}
+nav button{padding:5px}
 }
 
-body.cb-mode { --grass: #444; --capital: #777; --restricted: #222; }
-
-body { 
-    margin: 0; font-family: 'Inter', sans-serif; background: var(--bg); 
-    color: var(--text); overflow: hidden; touch-action: none; 
+@media(max-width:560px){header strong{width:100%;text-align:center;font-size:16px}
+header{justify-content:center}
+header .push{margin-left:0}
 }
 
-#ui-top { 
-    position: absolute; top: 10px; left: 50%; transform: translateX(-50%); 
-    z-index: 100; background: var(--panel); padding: 12px; 
-    border-radius: 20px; border: 1px solid var(--border); 
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
-    width: 90%; max-width: 400px;
-}
-
-#player-name { 
-    padding: 10px; border-radius: 40px; border: 2px solid var(--accent); 
-    background: #000; color: #fff; width: 100%; text-align: center; font-size: 16px; 
-}
-
-#colorSelect {
-    background: #000; color: white; padding: 8px; border-radius: 8px; flex: 1;
-}
-
-#sidebar { 
-    position: absolute; bottom: 10px; right: 10px; width: 220px; 
-    background: var(--panel); border: 1px solid var(--border); 
-    padding: 12px; border-radius: 16px; z-index: 100; 
-}
-
-@media (max-width: 600px) {
-    #sidebar { width: 160px; font-size: 10px; bottom: 60px; }
-}
-
-canvas { display: block; cursor: crosshair; touch-action: none; }
-
-.fab-container { position: absolute; top: 80px; right: 10px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
-.icon-btn { width: 40px; height: 40px; background: var(--panel); border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid var(--border); }
-
-#coords-hud { position: absolute; bottom: 10px; left: 10px; background: var(--panel); padding: 5px 10px; font-size: 10px; color: var(--accent); pointer-events: none; border-radius: 5px; }
-
-#context-menu { position: absolute; display: none; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; z-index: 1000; padding: 5px; }
-#context-menu button { display: block; width: 100%; padding: 10px; background: transparent; color: white; border: none; text-align: left; cursor: pointer; }
-#context-menu button:hover { background: var(--accent); }
-
-#warning-overlay { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #ff4757; font-size: 24px; font-weight: 900; opacity: 0; transition: 0.3s; pointer-events: none; }
-#warning-overlay.show { opacity: 1; }
+section, main { min-width:0; min-height:0 }
+.entry span, #notice, #who, #place { overflow-wrap:anywhere }
+#notice { pointer-events:none }
+dialog button { margin:4px 0 }
+#roster { padding-bottom:12px }
+@media(max-width:420px){nav button{font-size:13px;padding:4px}nav{gap:1px}}
